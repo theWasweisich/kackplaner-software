@@ -19,6 +19,7 @@ export const apiClients = sqliteTable("api_clients", {
 export const users = sqliteTable("users", {
 	id: integer().primaryKey(),
 	username: text(),
+	profilePicture: blob("profile_picture", { mode: "buffer" }),
 	displayName: text("display_name"),
 	password: text().notNull(),
 },
