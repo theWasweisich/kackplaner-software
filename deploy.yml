@@ -161,6 +161,18 @@
             recurse: true
             mode: "0755"
           # noqa: no-handler
+        
+        - name: Sync Telegram API client token into database
+          ansible.builtin.command: >
+            npm run client:create -- telegram "Telegram polling bot"
+            --token {{ secret_telegram_backend_token }} --rotate
+          args:
+            chdir: "{{ base_dest }}/backend"
+          environment:
+            PATH: "{{ nvm_bin_dir }}:/usr/bin:/bin"
+            DB_URL: "file:{{ master_db_path }}"
+          become_user: "{{ app_user }}"
+          no_log: true
 
     - name: Notifier Deployment Group
       block:

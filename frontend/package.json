@@ -4,7 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "npx concurrently -n bff,vite -c blue,green \"npm:dev:bff\" \"npm:dev:vite\"",
+    "dev:vite": "vite",
+    "dev:bff": "tsx watch server.ts",
     "dev-net": "vite --host --port=2222",
     "build": "tsc -p tsconfig.server.json && vite build",
     "start": "tsc -p tsconfig.server.json && vite build && node server.js",
@@ -12,6 +14,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@dicebear/converter": "^10.7.0",
+    "@dicebear/core": "^10.7.0",
+    "@dicebear/styles": "^10.6.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@fullcalendar/react": "^7.1.0",
@@ -22,6 +27,7 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.5",
+    "react-spinners": "^0.17.1",
     "temporal-polyfill": "^1.0.5",
     "winston": "^3.19.0"
   },
@@ -32,7 +38,9 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
     "@vitejs/plugin-react": "^6.1.1",
+    "concurrently": "^10.0.7",
     "oxlint": "^1.81.0",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.2",
     "vite": "^8.3.0"
   }

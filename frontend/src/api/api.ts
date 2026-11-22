@@ -32,6 +32,15 @@ export class UnauthorizedEvent extends Event {
   get descriptionText() { return this.#text }
 }
 
+export interface LinkedCodeResponse {
+  code: string;
+  expiresAt: number;
+}
+
+export interface GetTelegramStatusResponse {
+  telegramLinked?: boolean;
+}
+
 class SessionResetEvent extends Event {
   #reason: SessionResetReason
 
@@ -67,6 +76,43 @@ async function handleRequestError(res: Response) {
   return false;
 }
 
+export async function requestLinkCode(): Promise<LinkedCodeResponse | undefined> {
+  try {
+    const res = await fetch(baseUrl + "/identities/link-code", {
+      method: "POST",
+      credentials: 'include',
+    });
+
+    if (!res.ok) {
+      if (res.status === 401) await handleRequestError(res);
+      return
+    }
+
+    return res.json();
+  } catch (e) {
+    console.error("Failed to request code", e);
+    return;
+  }
+}
+
+export async function getTelegramLinkStatus(): Promise<GetTelegramStatusResponse | undefined> {
+  try {
+    const res = await fetch(baseUrl + "/identities/status", {
+      credentials: 'include',
+    });
+
+    if (!res.ok) {
+      await handleRequestError(res);
+      return;
+    }
+
+    return await res.json() as GetTelegramStatusResponse;
+  } catch (e) {
+    console.error(`Failed to check status`, e);
+    return;
+  }
+}
+
 export async function endSession(): Promise<boolean> {
   try {
     const res = await fetch(baseUrl + "/end-session", { method: "POST" });
@@ -100,7 +146,7 @@ export async function logout(username: string) {
 
 export async function login(username: string, password: string): Promise<boolean> {
   try {
-    const res: Response = await fetch(baseUrl + "/users/login", {
+    const res: Response = await fetch(baseUrl + "/login", {
       method: "POST",
       credentials: "include",
       body: JSON.stringify({

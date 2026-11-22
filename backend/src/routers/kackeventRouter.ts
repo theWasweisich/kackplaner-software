@@ -1,10 +1,9 @@
 // to be mounted on /kackevent
 import express, { type Request, type Response, type NextFunction } from "express";
 import db from "../db/database.ts";
-import {and, eq, gte, asc, desc, sql, SQL} from "drizzle-orm";
+import {and, eq, gte, asc, desc, sql, SQL, lte} from "drizzle-orm";
 import { events as eventsTable } from '../db/schema.ts';
 import type {Logger} from "winston";
-import type {SQLiteDelete, SQLiteSelect} from "drizzle-orm/sqlite-core/index";
 
 function userIdMiddlewareGuard(req: Request, res: Response, next: NextFunction) {
     const userId = req.userId;
@@ -18,18 +17,8 @@ function userIdMiddlewareGuard(req: Request, res: Response, next: NextFunction) 
 const kackEventRouter = express.Router();
 kackEventRouter.use(userIdMiddlewareGuard);
 
-function withUserFilter<T extends SQLiteSelect>(
-    query: T,
-    userId: number
-) {
-    return query.where(eq(eventsTable.userId, userId));
-}
-
-function deleteWithUserFilter<T extends SQLiteDelete>(
-    queryBuilder: T,
-    userId: number
-) {
-    return queryBuilder.where(eq(eventsTable.userId, userId));
+function forUser(userId: number, ...conditions: (SQL | undefined)[]): SQL | undefined {
+    return and(eq(eventsTable.userId, userId), ...conditions);
 }
 
 interface NetworkEvent {
@@ -129,45 +118,32 @@ function getOrderByDateSQL() {
     return sql`unixepoch(${eventsTable.start})`;
 }
 
-async function getEvents(logger: Logger, userId?: number, fromStr?: string, toStr?: string): Promise<NetworkEvent[] | undefined> {
-    const filters: SQL[] = [];
-    if (fromStr) filters.push(sql`unixepoch(${eventsTable.start}) > unixepoch(${fromStr})`);
-    if (toStr) filters.push(sql`unixepoch(${eventsTable.start}) < unixepoch(${toStr})`);
-
-    logger.debug(`Getting events with ${filters.length} filters`, {
+async function getEvents(logger: Logger, userId: number, fromStr?: string, toStr?: string): Promise<NetworkEvent[] | undefined> {
+    logger.debug(`Getting events with ${[fromStr, toStr].filter(Boolean).length} filters`, {
         from: fromStr,
         to: toStr
     });
 
-    const query = db
+    const rows = await db
         .select()
         .from(eventsTable)
-        .where(and(...filters))
+        .where(
+            forUser(
+                userId,
+                fromStr ? sql`unixepoch(${eventsTable.start}) > unixepoch(${fromStr})` : undefined,
+                toStr ? sql`unixepoch(${eventsTable.start}) < unixepoch(${toStr})` : undefined,
+            )
+        )
         .orderBy(
             asc(getOrderByDateSQL())
         );
 
-    return dbEventsToNetwork(
-        await (userId ? withUserFilter(query.$dynamic(), userId) : query)
-    );
+    return dbEventsToNetwork(rows);
 }
 
-async function getLatestEventDate(logger: Logger, userId?: number): Promise<string | undefined> {
-    const query = db
-        .select({
-            date: eventsTable.start
-        })
-        .from(eventsTable)
-        .orderBy(desc(getOrderByDateSQL()))
-        .limit(1);
-
-    const dbRes = await (userId ? withUserFilter(query.$dynamic(), userId) : query);
-
-    if (dbRes.length !== 1) {
-        return;
-    }
-    const latestEvent = dbRes[0];
-    const date = dbRes[0].date ?? undefined;
+async function getLatestEventDate(logger: Logger, userId: number): Promise<string | undefined> {
+    const latestEvent = await getLastEvent(logger, userId);
+    const date = latestEvent?.start ?? undefined;
 
     if (date) {
         logger.info(`Last event was on ${date}`);
@@ -175,7 +151,7 @@ async function getLatestEventDate(logger: Logger, userId?: number): Promise<stri
         logger.warn("Date of last event could not be found");
     }
 
-    return dbRes[0].date ?? undefined;
+    return date;
 }
 
 function cleanDateStringInput(input: string): string {
@@ -186,14 +162,17 @@ function cleanDateStringInput(input: string): string {
 async function getLastEvent(logger: Logger, userId: number) {
 
     logger.info("Fetching latest event");
-    const query = db
+    const dbRes = await db
         .select()
         .from(eventsTable)
+        .where(
+            forUser(
+                userId,
+                lte(sql`unixepoch(${eventsTable.start})`, sql.raw(`unixepoch('now')`)),
+            )
+        )
         .orderBy(desc(getOrderByDateSQL()))
         .limit(1);
-    query.where(gte(sql`timediff('now', ${eventsTable.start})`, 0));
-
-    const dbRes = await withUserFilter(query.$dynamic(), userId);
 
     if (dbRes.length === 0) {
 
@@ -207,14 +186,17 @@ async function getLastEvent(logger: Logger, userId: number) {
     return latestEvent;
 
 }
-async function doesDateExist(dateStr: string) {
+async function doesDateExist(userId: number, dateStr: string) {
     const dbRes = await db
         .select({id: eventsTable.id})
         .from(eventsTable)
         .where(
-            eq(
-                sql`unixepoch(${eventsTable.start})`,
-                sql`unixepoch(${dateStr})`
+            forUser(
+                userId,
+                eq(
+                    sql`unixepoch(${eventsTable.start})`,
+                    sql`unixepoch(${dateStr})`
+                )
             )
         );
     return dbRes.length > 0;
@@ -223,7 +205,7 @@ kackEventRouter.get("/", async (req: Request, res: Response) => {
     const logger = req.logger!;
     const startStr = req.query.start;
     const endStr = req.query.end;
-    const userId = req.userId;
+    const userId = req.userId!;
 
     let cleanStart: string | undefined;
     let cleanEnd: string | undefined;
@@ -254,7 +236,7 @@ kackEventRouter.post("/", async (req: Request, res: Response) => {
 
     if (!userId) {
         logger.error("Missing userId!");
-        return res.sendStatus(401);
+        return res.sendStatus(400);
     }
 
     if (!("events" in postBody)) {
@@ -321,7 +303,7 @@ kackEventRouter.get("/latest", async (req: Request, res: Response) => {
         return res.sendStatus(204);
     }
 
-    return await res.json({
+    return res.json({
         latest: lastEvent
     });
 })
@@ -352,7 +334,7 @@ kackEventRouter.get("/latest/:field", async (req: Request, res: Response) => {
 
 kackEventRouter.get("/dump", async (req: Request, res: Response) => {
     const logger = req.logger!;
-    const userId = req.userId;
+    const userId = req.userId!;
     const dbRes = await getEvents(logger, userId);
     if (dbRes === undefined) return res.sendStatus(204);
     return res.json({
@@ -364,26 +346,22 @@ kackEventRouter.delete("/", async (req: Request, res: Response) => {
     const dateQuery = req.query.date;
 
     const dateStr = typeof dateQuery === 'string' ? dateQuery : "";
-    const userId = req.userId;
+    const userId = req.userId!;
 
     if (!isValidDateString(dateStr)) {
         return res.status(400).json({ error: "Invalid date format", date: dateQuery });
     }
 
-    if (!userId) {
-        return res.sendStatus(401);
-    }
-
-    const dateExists: boolean = await doesDateExist(dateStr);
+    const dateExists: boolean = await doesDateExist(userId, dateStr);
 
     if (!dateExists) {
         res.status(404).json({ error: "This date does not exist!", date: dateQuery });
         return;
     }
 
-    const deleteQuery = db.delete(eventsTable).where(eq(sql`unixepoch(${eventsTable.start})`, sql`unixepoch(${dateStr})`));
-
-    const dbRes = await deleteWithUserFilter(deleteQuery.$dynamic(), userId);
+    const dbRes = await db
+        .delete(eventsTable)
+        .where(forUser(userId, eq(sql`unixepoch(${eventsTable.start})`, sql`unixepoch(${dateStr})`)));
 
     if (dbRes.rowsAffected == 1) {
         res.status(200).send();

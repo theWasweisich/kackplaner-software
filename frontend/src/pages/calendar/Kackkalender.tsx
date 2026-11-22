@@ -1,15 +1,18 @@
 import {useEffect, useRef, useState} from "react";
-import {type CalendarEvent, type NetworkEvent} from "./api/api.ts";
-import * as api from './api/api.ts'
-import {useConfirm} from "./MicrolaxConfirmProvider.tsx";
+import {type CalendarEvent, type NetworkEvent} from "@/api/api.ts";
+import * as api from '@/api/api.ts'
+import {useConfirm} from "@/context/MicrolaxConfirmProvider.tsx";
 import FullCalendar, {type DateClickInfo, type DatesSetInfo} from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/react/daygrid";
 import timeGridPlugin from "@fullcalendar/react/timegrid";
 import interactionPlugin from "@fullcalendar/react/interaction";
 import formaThemePlugin from "@fullcalendar/react/themes/forma";
-import './Kackkalendar.css';
-import ControlButtons from "./ControlButtons.tsx";
-import TopNavBar from "./TopNavBar.tsx";
+import '@/pages/calendar/Kackkalendar.css';
+import ControlButtons from "@/pages/calendar/ControlButtons.tsx";
+import TopNavBar from "@/components/TopNavBar.tsx";
+import {useUser} from "@/context/UserContext.tsx";
+import {useOutletContext} from "react-router-dom";
+import type {ProtectedLayoutContext} from "@/components/ProtectedRoute.tsx";
 
 const BATCH_DELAY_MS = 1000;
 const EVENT_COLOR = "#a52a2a";
@@ -39,15 +42,24 @@ function formatCalendarEvent(calendarEvent: CalendarEvent): NetworkEvent {
 
 function Kackkalender() {
     const [events, setEvents] = useState<CalendarEvent[]>([])
-    const [activeUsername, setActiveUsername] = useState("...")
+    const { user, setUser } = useUser();
     const confirm = useConfirm();
+    const { setBeforeSwitchProfile } = useOutletContext<ProtectedLayoutContext>();
 
     const pendingCreates = useRef<CalendarEvent[]>([])
     const createTimeout = useRef<number | null>(null)
 
     useEffect(() => {
+        setBeforeSwitchProfile(flushPendingEvents);
+
+        return () => {
+            setBeforeSwitchProfile(null);
+        }
+    }, [setBeforeSwitchProfile]);
+
+    useEffect(() => {
         api.getMe().then(username => {
-            if (username) setActiveUsername(username);
+            if (username) setUser({ username: username });
         })
     }, []);
 
@@ -144,14 +156,8 @@ function Kackkalender() {
         await createPendingEvents();
     }
 
-    const switchProfileHandler = async () => {
-        await flushPendingEvents();
-        await api.endSession();
-    }
-
     return (
         <div>
-            <TopNavBar userName={activeUsername} onSwitchProfile={switchProfileHandler} />
             <FullCalendar
                 plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin, formaThemePlugin]}
                 initialView="dayGridMonth"

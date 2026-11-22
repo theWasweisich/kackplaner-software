@@ -1,227 +1,117 @@
 # https://github.com/eternnoir/pyTelegramBotAPI
-import subprocess
-
 from auto_dismiss_async_bot import AutoDismissAsyncTeleBot
 from middlewares.chat_id_middleware import RestrictChatMiddleware
-from telebot.types import (
-    Message,
-    BotCommand,
-    CallbackQuery,
-)
+from backend_client import BackendClient
+from handlers import common, status, events, linking, users
 from dataclasses import dataclass
-from service_status import ServiceStatus, check_service_status
 import telebot.types
 import logging
 import asyncio
 import re
-import notify
 import os
 import os.path
 
 class IncompleteConfiguration(Exception): pass
 
 @dataclass(frozen=True)
-class MenuButton:
-    label: str
-    callback_data: str
+class Config:
+    telegram_token: str
+    backend_url: str
+    backend_api_token: str
+    allowed_chat_ids: list[int]
 
-class ConfigVariables:
-    TELEGRAM_TOKEN: str
-    ALLOWED_CHAT_IDS: list[int] = []
-    DB_PATH: str
-
-def get_env_variables():
+def load_config() -> Config:
     telegram_token = os.getenv("TELEGRAM_TOKEN")
-    ConfigVariables.TELEGRAM_TOKEN = str(telegram_token)
-    db_path = os.getenv("DB_PATH")
-    ConfigVariables.DB_PATH = str(db_path)
+    backend_url = os.getenv("BACKEND_URL")
+    backend_api_token = os.getenv("BACKEND_API_TOKEN")
     chat_id = os.getenv("CHAT_ID")
     whitelist_path = os.getenv("CHAT_ID_WHITELIST")
 
+    if not telegram_token:
+        raise IncompleteConfiguration("No TELEGRAM_TOKEN was provided")
+    if not backend_api_token:
+        raise IncompleteConfiguration("No BACKEND_API_TOKEN was provided")
+    if not backend_url:
+        raise IncompleteConfiguration("No BACKEND_URL was provided")
+
+    allowed_chat_ids: list[int] = []
     if whitelist_path:
-        load_chat_id_whitelist_file(whitelist_path)
+        allowed_chat_ids.extend(load_chat_id_whitelist_file(whitelist_path))
+    if chat_id:
+        try:
+            allowed_chat_ids.append(int(chat_id))
+        except ValueError:
+            pass
 
-    if not chat_id:
-        raise IncompleteConfiguration()
+    if not allowed_chat_ids:
+        raise IncompleteConfiguration("no chat id(s) provided")
 
-    if not db_path:
-        raise IncompleteConfiguration()
+    return Config(
+        telegram_token=telegram_token,
+        backend_url=backend_url,
+        backend_api_token=backend_api_token,
+        allowed_chat_ids=allowed_chat_ids
+    )
 
-    try:
-        ConfigVariables.ALLOWED_CHAT_IDS.append(int(chat_id))
-    except ValueError:
-        pass
-
-
-def load_chat_id_whitelist_file(filepath: str) -> None:
+def load_chat_id_whitelist_file(filepath: str) -> list[int]:
     if not os.path.isfile(filepath):
-        return None
-
-    whitelisted_ids: list[int] = []
-
+        return []
     with open(filepath, "r") as f:
-        whitelisted_ids = [int(num) for num in re.findall(r'\d+', f.read())]
+        return [int(num) for num in re.findall(r"\d+", f.read())]
 
-    ConfigVariables.ALLOWED_CHAT_IDS.extend(whitelisted_ids)
-    return None
+config = load_config()
 
-get_env_variables()
-
-if ConfigVariables.TELEGRAM_TOKEN is None:
-    raise IncompleteConfiguration("No bot token was provided")
-
-if len(ConfigVariables.ALLOWED_CHAT_IDS) < 1:
-    raise IncompleteConfiguration("No chat id(s) provided")
-
-if ConfigVariables.DB_PATH is None:
-    raise IncompleteConfiguration("No database path was provided")
-
-CMD_LAST_EVENT = BotCommand("lastevent", "See how many days passed since the last event")
-CMD_STATUS = BotCommand("status", "Check the system status")
-CMD_SERVICES = BotCommand("services", "Check the status of systemd units")
-
-bot = AutoDismissAsyncTeleBot(ConfigVariables.TELEGRAM_TOKEN)
-
+bot = AutoDismissAsyncTeleBot(config.telegram_token)
+backend = BackendClient(config.backend_url, config.backend_api_token)
 bot.setup_middleware(
     RestrictChatMiddleware(
-        allowed_ids=ConfigVariables.ALLOWED_CHAT_IDS
+        allowed_ids=config.allowed_chat_ids
     )
 )
 
-def escape_markdown_v2(text: str) -> str:
-    """Escapes strings for Telegram's strict MarkdownV2 formatting."""
-    return re.sub(r'([_*\[\]()~`>#+\-=|{}.!])', r'\\\1', str(text))
+UNLINKED_COMMANDS = [
+    *linking.COMMANDS_UNLINKED,
+]
 
+LINKED_COMMANDS = [
+    *events.COMMANDS,
+    *status.COMMANDS,
+    *linking.COMMANDS_LINKED,
+    *users.COMMANDS
+]
 
-def get_last_schiss_message() -> str:
-    days_since_last_event = notify.get_days_since_last_event(ConfigVariables.DB_PATH)
-
-    if days_since_last_event is None:
-        return "_Failed to get last date_"
-
-    assert isinstance(days_since_last_event, int)
-
-    return f"Last event was *{days_since_last_event}* days ago"
-
-def millidegrees_to_degrees(milli_degrees: float) -> float:
-    return milli_degrees / 1_000
-
-def get_temp():
-    try:
-        output = subprocess.check_output(["cat", "/sys/class/thermal/thermal_zone0/temp"], encoding="utf-8")
-        milli_degrees = float(output)
-        return millidegrees_to_degrees(milli_degrees)
-    except subprocess.CalledProcessError as e:
-        logging.error(e)
-        return -1
-    except Exception as e:
-        logging.error(e)
-        return -1
-
-def get_uptime() -> str:
-    try:
-        output = subprocess.check_output(["uptime", "--pretty"], encoding="utf-8")
-        return output
-    except subprocess.CalledProcessError as e:
-        logging.error(e)
-        return ""
-    except Exception as e:
-        logging.error(e)
-        return ""
-
-def build_status_message() -> str:
-    message = "*Status\\!*"
-    message += f"\nTemperature: *{escape_markdown_v2(str(get_temp()))}°C*"
-    message += f"\nUptime: *{escape_markdown_v2(get_uptime())}*"
-    return message
-
-@bot.message_handler(commands=[CMD_LAST_EVENT.command])
-async def send_last_schiss(message: telebot.types.Message):
-    message_to_send = await asyncio.to_thread(get_last_schiss_message)
-    await bot.send_chat_action(message.chat.id, telebot)
-    await bot.send_message(message.chat.id, message_to_send, parse_mode="MarkdownV2")
-
-@bot.message_handler(commands=[CMD_STATUS.command])
-async def send_status(message: Message):
-    message_to_send = await asyncio.to_thread(build_status_message)
-    await bot.send_message(message.chat.id, message_to_send, parse_mode="MarkdownV2")
-
-def build_service_report_line(service_name: str) -> str:
-    status = check_service_status(service_name)
-    marker = "⚪"
-    status_msg = "unknown"
-
-    if service_name.startswith("kackplaner-"):
-        service_name = service_name.removeprefix("kackplaner-")
-
-    service_name = service_name.removesuffix(".service")
-
-    match status:
-        case ServiceStatus.ACTIVE:
-            marker = "🟢"
-            status_msg = "active"
-        case ServiceStatus.INACTIVE:
-            marker = "🟠"
-            status_msg = "inactive"
-        case ServiceStatus.FAILED:
-            marker = "🔴"
-            status_msg = "failed"
-        case ServiceStatus.REFRESHING | ServiceStatus.RELOADING | ServiceStatus.ACTIVATING | ServiceStatus.DEACTIVATING:
-            marker = "🟢🟠🔴"
-            status_msg = "Schrödinger's cat"
-        case ServiceStatus.UNKNOWN:
-            marker = "🟣"
-            status_msg = "unknown"
-
-    return f"{marker} {escape_markdown_v2(service_name)} is: *{status_msg}*"
-
-@bot.message_handler(commands=[CMD_SERVICES.command])
-async def send_service_status(message: Message):
-    def get_report():
-        services_to_check = ["kackplaner-kiosk-supervisor.service","kackplaner-frontend.service","kackplaner-external.service","kackplaner-backend.service",]
-        report_lines = [build_service_report_line(service) for service in services_to_check]
-        return "\n".join(report_lines)
-
-    final_report = await asyncio.to_thread(get_report)
-
-    await bot.send_message(
-        message.chat.id,
-        f"*Systemd Service Status Report*\n\n{final_report}",
-        parse_mode="MarkdownV2"
-    )
-
-def is_dismiss_call(call: CallbackQuery) -> bool:
-    return call.data == "dismiss_msg"
-
-@bot.callback_query_handler(func=is_dismiss_call)
-async def dismiss_handler(call: CallbackQuery):
-    try:
-        await bot.delete_message(
-            chat_id=call.message.chat.id,
-            message_id=call.message.message_id
-        )
-    except Exception as e:
-        logging.error(f"Failed to dismiss message: {e}")
-    finally:
-        await bot.answer_callback_query(call.id)
-
-async def set_commands_list():
-    all_commands = [
-        CMD_LAST_EVENT,
-        CMD_STATUS,
-        CMD_SERVICES,
-    ]
-
+async def set_default_commands():
     await bot.set_my_commands(
-        commands=all_commands,
+        commands=UNLINKED_COMMANDS,
         scope=telebot.types.BotCommandScopeDefault()
     )
 
+async def set_linked_commands(chat_id: int):
+    await bot.set_my_commands(
+        commands=LINKED_COMMANDS,
+        scope=telebot.types.BotCommandScopeChat(chat_id=chat_id)
+    )
+
+async def remove_linked_commands(chat_id: int):
+    await bot.delete_my_commands(
+        scope=telebot.types.BotCommandScopeChat(chat_id=chat_id)
+    )
+
+events.register(bot, backend)
+status.register(bot)
+linking.register(bot, backend, set_linked_commands, remove_linked_commands)
+common.register(bot)
+users.register(bot, backend)
+
+
 async def main():
     logging.info("Starting polling bot")
-    await set_commands_list()
-    await bot.polling(non_stop=True)
+    await set_default_commands()
+    try:
+        await bot.polling(non_stop=True)
+    finally:
+        await backend.close()
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.DEBUG)
+    logging.basicConfig(level=logging.INFO)
     asyncio.run(main())

@@ -4,13 +4,17 @@
   "description": "",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "node src/main.ts"
+    "start": "node src/main.ts",
+    "client:create": "tsx src/scripts/createApiClient.ts"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
+    "@dicebear/converter": "^10.7.0",
+    "@dicebear/core": "^10.7.0",
+    "@dicebear/styles": "^10.6.0",
     "@libsql/client": "^0.18.0",
     "@node-rs/argon2": "^2.2.2",
     "bcrypt": "^6.0.0",
@@ -23,6 +27,7 @@
     "express-session": "^1.19.0",
     "prom-client": "^15.1.3",
     "redis": "^6.3.1",
+    "sharp": "^0.35.5",
     "winston": "^3.19.0"
   },
   "devDependencies": {
@@ -31,7 +36,9 @@
     "@types/body-parser": "^1.19.6",
     "@types/express": "^5.0.6",
     "@types/express-session": "^1.19.0",
-    "@types/node": "^26.6.3",
+    "@types/node": "^26.6.6",
+    "commander": "^15.1.0",
+    "concurrently": "^10.0.7",
     "drizzle-kit": "^1.0.0-rc.5",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"

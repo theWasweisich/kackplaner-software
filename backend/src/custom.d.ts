@@ -6,6 +6,7 @@ declare global {
         export interface Request {
             logger?: Logger,
             userId?: number
+            apiClientId?: string;
         }
     }
 }

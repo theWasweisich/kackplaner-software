@@ -1,5 +1,5 @@
-import {useConfirm} from "./MicrolaxConfirmProvider.tsx";
-import {rebootKiosk, setScreenBrightness, shutdownKiosk} from "./api/api.ts";
+import {useConfirm} from "../../context/MicrolaxConfirmProvider.tsx";
+import {rebootKiosk, setScreenBrightness, shutdownKiosk} from "../../api/api.ts";
 import './ControlButtons.css';
 import {useState} from "react";
 

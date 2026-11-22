@@ -56,18 +56,19 @@ def main():
 
     chromium_cmd = [
         "chromium",
-	"--user-data-dir=/tmp/chromium-profile",
-        "--kiosk",
+    	"--user-data-dir=/tmp/chromium-profile",
+        f"--app={target_url}",
+        "--start-maximized",
         "--noerrdialogs",
         "--disable-infobars",
         "--no-first-run",
         "--incognito",
         "--ozone-platform=wayland",
+        "--enable-wayland-ime",
         "--enable-features=OverlayScrollbar",
         "--check-for-update-interval=31536000",
         "--disk-cache-dir=/tmp/chromium-cache",
         "--remote-debugging-port=9222",
-        target_url
     ]
 
     logging.info("Chromium CMD: %s", chromium_cmd)

@@ -2,20 +2,19 @@ import { RedisStore } from "connect-redis";
 import {createClient} from "redis";
 
 import express, {type Request, type Response, type NextFunction} from 'express';
-import {kackEventRouter} from "./routers/kackeventRouter.ts";
-import { usersRouter } from './routers/usersRouter.ts';
 import session from "express-session";
 import cors from 'cors';
-import {exec} from "child_process";
-import path from 'path';
-import fs from 'fs';
 import { logger } from "./logging.ts";
 import client from 'prom-client';
 import 'dotenv/config';
 import type {Logger} from "winston";
 import {globalRouter} from "./routers/globalRouter.ts";
 import {requireSession} from "./middlewares/session-cookie.ts";
-import {requireApiToken} from "./middlewares/auth-token.ts";
+import {requireApiClient, resolveTargetUser} from "./middlewares/auth-token.ts";
+import {authRouter} from "./routers/authRouter.ts";
+import {publicRouter} from "./routers/publicRouter.ts";
+import { internalIdentitiesRouter } from './routers/internalIdentitiesRouter.ts';
+import {frontendIdentitiesRouter} from "./routers/frontendIdentitiesRouter.ts";
 
 const httpRequestDuration = new client.Histogram({
     name: "http_request_duration_seconds",
@@ -63,11 +62,13 @@ app.use((req: Request, res: Response, next: NextFunction) => {
         requestId: req.headers["x-request-id"] || crypto.randomUUID(),
         path: req.path
     });
+    req.logger.info({ method: req.method });
     next();
 });
 
 const allowedOrigins = [
     `http://localhost:${FRONTEND_PORT}`,
+    `http://localhost:5173`,
     `http://127.0.0.1:${FRONTEND_PORT}`,
 ]
 
@@ -91,12 +92,19 @@ app.get("/metrics", async (req, res) => {
     res.end(await client.register.metrics());
 })
 
+app.use("/api/frontend/users", authRouter);
+
+app.use("/api/frontend", publicRouter);
+
+app.use("/api/internal/identities", requireApiClient, internalIdentitiesRouter);
+app.use("/api/frontend/identities", requireSession, frontendIdentitiesRouter);
+
 app.use("/api/frontend", requireSession, globalRouter);
-app.use("/api/internal", requireApiToken, globalRouter);
+app.use("/api/internal", requireApiClient, resolveTargetUser, globalRouter);
 
 app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
     if (req.logger) {
-        req.logger!.error("Unhandled Error:", err);
+        req.logger!.error(`Unhandled error: ${err}`);
     }
     res.status(500).send("Something went wrong!");
 })

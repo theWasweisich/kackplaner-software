@@ -7,7 +7,13 @@ import winston from 'winston';
 type Username = string;
 type Password = string;
 
-const usersVault = new Map<Username, Password>();
+interface UserData {
+    username: Username;
+    password: Password;
+    profilePicture?: Blob;
+}
+
+const usersVault = new Map<Username, UserData>();
 
 const logger = winston.createLogger({
     level: "info",
@@ -39,7 +45,7 @@ const STATUS_CODES = {
 
 async function dropSessionCookie(req: Request, res: Response) {
     try {
-        const backendRes = await fetch(backendTarget + "/users/logout", {
+        const backendRes = await fetch(backendTarget + "/api/frontend/users/logout", {
             method: "POST",
             headers: { 'cookie': req.headers.cookie || '' }
         });
@@ -72,11 +78,12 @@ app.use((req, res, next) => {
     next();
 });
 
-app.get("/api/list-users", async (req, res) => {
+app.get("/api/frontend/list-users", async (req, res) => {
+    logger.info(`There are ${usersVault.size} users`)
     res.json({ users: Array.from(usersVault.keys()) });
 });
 
-app.post("/api/login", express.json(), async (req, res) => {
+app.post("/api/frontend/login", express.json(), async (req, res) => {
     const { username, password } = req.body;
 
     if (typeof username !== "string") {
@@ -93,23 +100,77 @@ app.post("/api/login", express.json(), async (req, res) => {
         });
     }
 
+    logger.info("Trying login");
+
+    const backendReq = new Request(backendTarget + "/api/frontend/users/login", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+            username,
+            password: passwordToUse
+        }),
+        signal: req.signal
+    })
+
     try {
-        const backendRes = await fetch(backendTarget + "/users/login", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                username,
-                password: passwordToUse
-            }),
-            signal: req.signal
+        const backendRes = await fetch(backendReq);
+        logger.info("Backend Res is here!");
+        if (backendRes.ok) {
+            if (password) {
+                logger.info(`Setting vault for ${username}`);
+                usersVault.set(username, password);
+            }
+        } else if (backendRes.status === STATUS_CODES.UNAUTHORIZED && usersVault.has(username)) {
+            logger.error(`Removing ${username} from vault`);
+            usersVault.delete(username);
+        }
+
+        translateHeaders(backendRes.headers, res);
+
+        const responseBody = await backendRes.text();
+        return res.status(backendRes.status).send(responseBody);
+    } catch (e) {
+        logger.error(`Login proxy error: ${e}`);
+        return res.sendStatus(STATUS_CODES.SERVER_ERROR);
+    }
+});
+
+app.post("/api/frontend/register", express.json(), async (req: Request, res: Response) => {
+    const { username, password } = req.body;
+
+    if (typeof username !== "string") {
+        return res.status(STATUS_CODES.BAD_REQUEST).json({
+            error: "Username not provided (or invalid)"
         });
+    }
+    if (typeof password !== "string") {
+        return res.status(STATUS_CODES.BAD_REQUEST).json({
+            error: "Password not provided (or invalid)"
+        });
+    }
+
+    const backendReq = new Request(backendTarget + "/api/frontend/users/register", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+            username,
+            password
+        }),
+        signal: req.signal
+    });
+
+    try {
+        const backendRes = await fetch(backendReq);
 
         if (backendRes.ok) {
-            if (password) usersVault.set(username, password);
-        } else if (backendRes.status === STATUS_CODES.UNAUTHORIZED && !password) {
-            usersVault.delete(username);
+            usersVault.set(username, {
+                username: username,
+                password: password
+            });
         }
 
         translateHeaders(backendRes.headers, res);
@@ -117,16 +178,16 @@ app.post("/api/login", express.json(), async (req, res) => {
         const responseBody = await backendRes.text();
         res.status(backendRes.status).send(responseBody);
     } catch (e) {
-        logger.error(`Login proxy error: ${e}`);
-        res.status(STATUS_CODES.SERVER_ERROR).send();
+        logger.error("Error during registration");
+        res.sendStatus(STATUS_CODES.SERVER_ERROR);
     }
-});
+})
 
-app.post("/api/end-session", express.json(), async (req: Request, res: Response) => {
+app.post("/api/frontend/end-session", express.json(), async (req: Request, res: Response) => {
     dropSessionCookie(req, res);
 });
 
-app.post("/api/logout", express.json(), async (req, res)=>  {
+app.post("/api/frontend/logout", express.json(), async (req, res)=>  {
     const { username } = req.body;
 
     if (typeof username !== "string") {
@@ -136,18 +197,17 @@ app.post("/api/logout", express.json(), async (req, res)=>  {
     }
 
     if (username) {
+        logger.info(`Deleting vault for ${username}`);
         usersVault.delete(username);
     }
 
     dropSessionCookie(req, res);
 })
 
-app.use("/api", createProxyMiddleware({
+app.use("/", createProxyMiddleware({
+    pathFilter: "/api/frontend/",
     target: backendTarget,
     changeOrigin: true,
-    // pathRewrite: {
-    //     '^/api': '',
-    // },
     on: {
         error: (err, req, res) => {
             logger.error("Proxy error:", err);
@@ -159,7 +219,10 @@ const distPath = path.join(__dirname, 'dist');
 
 app.use(express.static(distPath));
 app.get(/(.*)/, (req, res) => {
-    res.sendFile(path.join(distPath, 'index.html'));
+    logger.warn(`Cannot get ${req.path}`)
+    res.status(404).json({
+        error: "Not found"
+    });
 });
 
 const server = app.listen(PORT, () => {
