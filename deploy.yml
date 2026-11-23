@@ -427,16 +427,26 @@
 
     - name: Systemd Services and Startup Group
       block:
-        - name: Copy systemd units individually
-          ansible.builtin.copy:
-            src: "{{ playbook_dir }}/services/{{ item }}"
+        - name: Ensure services directory exists
+          ansible.builtin.file:
+            path: "{{ base_dest }}/services"
+            state: directory
+            owner: "{{ app_user }}"
+            group: "{{ app_user }}"
+            mode: "0755"
+
+        - name: Render systemd units individually
+          ansible.builtin.template:
+            src: "{{ playbook_dir }}/services/{{ item }}.j2"
             dest: "{{ base_dest }}/services/{{ item }}"
             owner: "{{ app_user }}"
             group: "{{ app_user }}"
             mode: "0644"
           loop: "{{ systemd_units }}"
           register: service_files_sync
-          notify: "Restart updated systemd units"
+          notify:
+            - "Reload systemd daemon"
+            - "Restart updated systemd units"
 
         - name: Symlink units to systemd directory
           ansible.builtin.file:
@@ -463,6 +473,7 @@
       ansible.builtin.systemd:
         name: "{{ item.item }}"
         state: restarted
+        daemon_reload: true
       loop: "{{ service_files_sync.results }}"
       when: item.changed and item.item in active_services
       ignore_errors: true

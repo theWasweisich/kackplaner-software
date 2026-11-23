@@ -1,0 +1,1 @@
+ALTER TABLE `api_clients` RENAME COLUMN `client_secret` TO `token`;
