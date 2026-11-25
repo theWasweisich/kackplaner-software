@@ -1,0 +1,193 @@
+.linkCodeBox {
+    font-family: monospace;
+    font-size: 1.75rem;
+    font-weight: bold;
+    letter-spacing: .1em;
+    padding: .75rem 1.25rem;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.08);
+    user-select: all;
+}
+
+.linkTimer {
+    opacity: .75;
+    font-size: .9rem;
+}
+
+.linkError,
+.linkExpired {
+    color: #d9534f;
+    font-weight: 500;
+}
+
+.card {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.iconBadge {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #e8f5fc;
+    color: #229ED9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #111827;
+}
+
+.subtitle {
+    margin: 2px 0 0;
+    font-size: 0.85rem;
+    color: #6b7280;
+}
+
+.loadingState {
+    padding: 12px 0;
+    display: flex;
+    justify-content: center;
+}
+
+.statusBanner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+    font-weight: 500;
+    font-size: 0.95rem;
+}
+
+.body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.pairingBox {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.stepLabel {
+    font-size: 0.85rem;
+    color: #475569;
+}
+
+.linkCodeBox {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: #ffffff;
+    border: 1px dashed #94a3b8;
+    user-select: all;
+}
+
+.commandPrefix {
+    color: #64748b;
+    font-weight: 500;
+}
+
+.commandCode {
+    color: #0f172a;
+}
+
+.timerRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.progressTrack {
+    flex: 1;
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.progressFill {
+    height: 100%;
+    background: #229ED9;
+    transition: width 0.9s linear;
+}
+
+.linkTimer {
+    font-variant-numeric: tabular-nums;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #475569;
+    min-width: 36px;
+    text-align: right;
+}
+
+.primaryBtn {
+    min-height: 44px;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    background: #229ED9;
+    color: #ffffff;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.15s ease;
+}
+
+.primaryBtn:hover:not(:disabled) {
+    background: #1c88bc;
+}
+
+.primaryBtn:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+.linkError,
+.linkExpired {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #b91c1c;
+    font-size: 0.875rem;
+    font-weight: 500;
+}

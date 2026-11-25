@@ -1,11 +1,12 @@
 import {type Dispatch, type ReactNode, type SetStateAction, useEffect, useState} from "react";
 import {useNavigate} from "react-router-dom";
-import '@/pages/welcome/WelcomeScreen.css';
+import '@/pages/welcome/WelcomeScreen.module.css';
 import {ModalOverlay} from "@/pages/welcome/ModalOverlay.tsx";
 import {UserSelectionComponent} from "@/pages/welcome/SelectableUser.tsx";
 import {NewUserComponent} from "@/pages/welcome/NewUserComponent.tsx";
 import type {UserData} from "@/types/types.ts";
 import {useUser} from "@/context/UserContext.tsx";
+import styles from "./WelcomeScreen.module.css";
 
 export default function WelcomeScreen() {
     const [users, setUsers] = useState<UserData[]>([]);
@@ -18,15 +19,23 @@ export default function WelcomeScreen() {
         const res = await fetch('/api/frontend/list-users');
         const json = await res.json() as { users: string[] };
 
-        const userObjects: UserData[] = json.users.map(username => {
+        const userObjects: UserData[] = json.users.filter(Boolean).map(username => {
             return {username}
         });
 
-        setUsers(userObjects);
+        return userObjects;
     }
 
     useEffect(() => {
-        buildUsersState().then();
+        let ignore = false;
+        buildUsersState().then(userObjects => {
+            if (!ignore) {
+                setUsers(userObjects);
+            }
+        });
+        return () => {
+            ignore = true;
+        }
     }, []);
 
     const handleLogin = async (username: string, typedPassword?: string): Promise<boolean | void> => {
@@ -55,7 +64,7 @@ export default function WelcomeScreen() {
 
         if (response.ok) {
             setUser({
-                username: username
+                username: username,
             })
             navigate("/calendar");
         } else {
@@ -73,8 +82,8 @@ export default function WelcomeScreen() {
     }
 
     return (
-        <div className="welcome-root">
-            <div className="welcome-screen">
+        <div className={styles.welcomeRoot}>
+            <div className={styles.welcomeScreen}>
                 <UserSelectionComponent
                     users={users}
                     onLogin={handleLogin}

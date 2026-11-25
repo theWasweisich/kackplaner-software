@@ -1,4 +1,14 @@
-.control-buttons {
+.wakeupShield {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 9999;
+    background-color: black;
+    cursor: none;
+}
+
+.controlButtons {
     display: flex;
     flex-direction: row;
     font-size: large;

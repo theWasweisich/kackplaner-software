@@ -4,13 +4,13 @@ After=network.target
 
 [Service]
 Type=simple
-User=user
-Group=user
-WorkingDirectory=/opt/kackplaner/frontend/dist
-EnvironmentFile=/opt/kackplaner.env
-Environment=PATH=/home/user/.nvm/versions/node/v24.22.1/bin:/usr/bin:/bin
+User={{ app_user }}
+Group={{ app_user }}
+WorkingDirectory={{ base_dest }}/frontend/dist
+EnvironmentFile={{ master_env }}
+Environment=PATH={{ nvm_bin_dir }}:/usr/bin:/bin
 
-ExecStart=/home/user/.nvm/versions/node/v24.22.1/bin/node /opt/kackplaner/frontend/server.js
+ExecStart={{ nvm_bin_dir }}/node {{ base_dest }}/frontend/server.js
 Restart=always
 RestartSec=3
 

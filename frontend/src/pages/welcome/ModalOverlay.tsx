@@ -1,4 +1,5 @@
 import {type ReactNode, useEffect, useRef} from "react";
+import styles from "./ModalOverlay.module.css";
 
 interface ModalOverlayProps {
     isOpen: boolean,
@@ -23,13 +24,13 @@ export function ModalOverlay({isOpen, onClose, children}: ModalOverlayProps) {
     return (
         <dialog
             ref={dialogRef}
-            className="modal-dialog"
+            className={styles.modalDialog}
             onClose={onClose}
             onClick={(e) => {
                 if (e.target === dialogRef.current) onClose();
             }}
         >
-            <div className="modal-content">
+            <div className={styles.modalContent}>
                 {isOpen && children}
             </div>
         </dialog>

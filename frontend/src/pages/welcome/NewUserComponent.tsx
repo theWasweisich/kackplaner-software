@@ -1,4 +1,5 @@
 import {type ChangeEvent, type Dispatch, type ReactNode, type SetStateAction, useId, useState} from "react";
+import styles from "./NewUserComponent.module.css";
 
 interface NewUserComponentProps {
     onLogin: (username: string, password: string) => Promise<boolean | void>;
@@ -60,11 +61,11 @@ export function NewUserComponent({onLogin, onRegister, error, onClearError}: New
                 password={password} setPassword={setPassword}
                 error={displayedError} onClearError={clearAllErrors}
                 footer={
-                    <p className="mode-switch">
+                    <p className={styles.modeSwitch}>
                         Already have a profile?{" "}
                         <button
                             type="button"
-                            className="link-button"
+                            className={styles.linkButton}
                             onClick={() => switchMode("login")}
                         >
                             Log in
@@ -72,7 +73,7 @@ export function NewUserComponent({onLogin, onRegister, error, onClearError}: New
                     </p>
                 }
             >
-                <div className="input-group">
+                <div className={styles.inputGroup}>
                     <label htmlFor={confirmPasswordInputId}>Confirm Password:</label>
                     <input
                         id={confirmPasswordInputId}
@@ -98,11 +99,11 @@ export function NewUserComponent({onLogin, onRegister, error, onClearError}: New
             password={password} setPassword={setPassword}
             error={error} onClearError={onClearError}
             footer={
-                <p className="mode-switch">
+                <p className={styles.modeSwitch}>
                     New Here?{" "}
                     <button
                         type="button"
-                        className="link-button"
+                        className="linkButton"
                         onClick={() => switchMode("register")}
                     >
                         Create an Account
@@ -145,10 +146,10 @@ function CredentialsForm(
 
     return (
         <>
-            <form onSubmit={handleSubmit} className="user-form">
+            <form onSubmit={handleSubmit} className={styles.userForm}>
                 <h2>{title}</h2>
 
-                <div className="input-group">
+                <div className={styles.inputGroup}>
                     <label htmlFor={usernameInputId}>Username:</label>
                     <input
                         id={usernameInputId}
@@ -160,7 +161,7 @@ function CredentialsForm(
 
                 <hr/>
 
-                <div className="input-group">
+                <div className={styles.inputGroup}>
                     <label htmlFor={passwordInputId}>Password: </label>
                     <input
                         id={passwordInputId}
@@ -176,12 +177,12 @@ function CredentialsForm(
                 <hr/>
 
                 {error && (
-                    <p className="form-error" role="alert">
+                    <p className={styles.formError} role="alert">
                         {error}
                     </p>
                 )}
 
-                <button type="submit" className="submit-button">
+                <button type="submit" className={styles.submitButton}>
                     {submitLabel}
                 </button>
 

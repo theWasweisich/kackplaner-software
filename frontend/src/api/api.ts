@@ -1,3 +1,5 @@
+import type {UserData} from "@/types/types.ts";
+
 export interface NetworkEvent {
   id?: string;
   title: string;
@@ -17,6 +19,11 @@ export interface CalendarEvent {
 
 export const sessionResetEventType = "session-reset";
 export const unauthorizedEventType = "unauthorized-request";
+
+export function getAvatarUrl(username: string | undefined) {
+  if (!username) return undefined;
+  return `${baseUrl}/users/${encodeURIComponent(username)}/avatar`;
+}
 
 export class UnauthorizedEvent extends Event {
   #url?: string;
@@ -168,7 +175,7 @@ export async function login(username: string, password: string): Promise<boolean
   return false;
 }
 
-export async function getMe(): Promise<string | undefined> {
+export async function getMe(): Promise<UserData | undefined> {
   try {
     const res: Response = await fetch(baseUrl + "/users/me", {
       credentials: "include",
@@ -178,7 +185,12 @@ export async function getMe(): Promise<string | undefined> {
       if (res.status === 401) await handleRequestError(res);
       return;
     }
-    return (await res.json()).username;
+    const json = await res.json();
+    const username: string = json.username;
+
+    return {
+      username: username,
+    };
   } catch (e) {
     console.error(`Failed to get me: ${e}`)
   }

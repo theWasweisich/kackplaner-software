@@ -12,10 +12,10 @@ publicRouter.get("/users/:username/avatar", async (req: Request, res: Response) 
         return res.sendStatus(400);
     }
 
-    const [user] = await db
-        .select({ profilePicture: usersTable.profilePicture })
-        .from(usersTable)
-        .where(eq(usersTable.username, username));
+    const user = await db.query.users.findFirst({
+        columns: { profilePicture: true },
+        where: { username: username }
+    });
 
     if (!user?.profilePicture) {
         return res.sendStatus(404);

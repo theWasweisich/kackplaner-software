@@ -1,18 +1,19 @@
 import {useEffect, useRef, useState} from "react";
+import * as api from "@/api/api.ts";
 import {type CalendarEvent, type NetworkEvent} from "@/api/api.ts";
-import * as api from '@/api/api.ts'
 import {useConfirm} from "@/context/MicrolaxConfirmProvider.tsx";
-import FullCalendar, {type DateClickInfo, type DatesSetInfo} from "@fullcalendar/react";
+import FullCalendar, {type DateClickInfo, type DatesSetInfo, useCalendarController} from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/react/daygrid";
 import timeGridPlugin from "@fullcalendar/react/timegrid";
 import interactionPlugin from "@fullcalendar/react/interaction";
 import formaThemePlugin from "@fullcalendar/react/themes/forma";
-import '@/pages/calendar/Kackkalendar.css';
 import ControlButtons from "@/pages/calendar/ControlButtons.tsx";
-import TopNavBar from "@/components/TopNavBar.tsx";
 import {useUser} from "@/context/UserContext.tsx";
 import {useOutletContext} from "react-router-dom";
 import type {ProtectedLayoutContext} from "@/components/ProtectedRoute.tsx";
+import {CustomToolbar} from "@/pages/calendar/CustomToolbar.tsx";
+import {ProfileMenu} from "@/components/ProfileMenu.tsx";
+import styles from "./Kackkalendar.module.css";
 
 const BATCH_DELAY_MS = 1000;
 const EVENT_COLOR = "#a52a2a";
@@ -45,6 +46,7 @@ function Kackkalender() {
     const { user, setUser } = useUser();
     const confirm = useConfirm();
     const { setBeforeSwitchProfile } = useOutletContext<ProtectedLayoutContext>();
+    const controller = useCalendarController();
 
     const pendingCreates = useRef<CalendarEvent[]>([])
     const createTimeout = useRef<number | null>(null)
@@ -58,8 +60,8 @@ function Kackkalender() {
     }, [setBeforeSwitchProfile]);
 
     useEffect(() => {
-        api.getMe().then(username => {
-            if (username) setUser({ username: username });
+        api.getMe().then(user => {
+            if (user) setUser(user);
         })
     }, []);
 
@@ -132,22 +134,22 @@ function Kackkalender() {
 
         if (createTimeout.current) {
             clearTimeout(createTimeout.current);
-        }
 
+        }
         createTimeout.current = window.setTimeout(async () => {
             await createPendingEvents();
         }, BATCH_DELAY_MS)
-    }
 
+    }
     const createPendingEvents = async () => {
         const eventsToSend = [...pendingCreates.current];
+
         pendingCreates.current = [];
 
         const networkEvents: NetworkEvent[] = eventsToSend.map(formatCalendarEvent);
-
         await api.createEvents(networkEvents);
-    }
 
+    }
     const flushPendingEvents = async () => {
         if (createTimeout.current === null || pendingCreates.current.length <= 0) return;
         console.log(`${pendingCreates.current.length} events need to be created before shutdown`);
@@ -155,23 +157,20 @@ function Kackkalender() {
         createTimeout.current = null;
         await createPendingEvents();
     }
-
     return (
         <div>
+            <CustomToolbar controller={controller} toolbarItem={ <ProfileMenu /> } />
             <FullCalendar
                 plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin, formaThemePlugin]}
                 initialView="dayGridMonth"
-                headerToolbar={{
-                    left: 'prev,next today',
-                    center: 'title',
-                    right: ''
-                }}
+                headerToolbar={false}
                 events={events}
                 dateClick={handleDateClick}
                 datesSet={handleDatesSet}
                 height="80vh"
                 backgroundEventColor={EVENT_COLOR}
                 firstDay={1}
+                controller={controller}
             />
             <ControlButtons onBeforeShutdown={flushPendingEvents} />
         </div>

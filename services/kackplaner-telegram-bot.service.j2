@@ -4,12 +4,12 @@ After=network.target
 
 [Service]
 Type=simple
-User=user
-Group=user
-WorkingDirectory=/opt/kackplaner/notifier
-EnvironmentFile=/opt/kackplaner.env
+User={{ app_user }}
+Group={{ app_user }}
+WorkingDirectory={{ base_dest }}/notifier
+EnvironmentFile={{ master_env }}
 
-ExecStart=/opt/kackplaner/notifier/.venv/bin/python /opt/kackplaner/notifier/telegram_long_polling_bot.py
+ExecStart={{ base_dest }}/notifier/.venv/bin/python {{ base_dest }}/notifier/telegram_long_polling_bot.py
 TimeoutStartSec=300
 
 Restart=always

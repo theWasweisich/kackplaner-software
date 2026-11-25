@@ -5,7 +5,7 @@ import {eq} from "drizzle-orm";
 import type {Logger} from "winston";
 import {hash, verify} from "@node-rs/argon2";
 import {LibsqlError} from "@libsql/client";
-import {generateAvatar} from "./avatarGeneration.ts";
+import {generateAvatar} from "../generators/avatarGeneration.ts";
 
 const authRouter = express.Router();
 

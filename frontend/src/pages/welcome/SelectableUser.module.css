@@ -1,0 +1,94 @@
+.profilePicker {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+}
+
+.profileGrid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2rem;
+}
+
+.profileTile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .75rem;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    color: #9ca3af;
+    transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.profileAvatarBox {
+    width: 140px;
+    height: 140px;
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: #262626;
+    border: 3px solid transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.profileAvatarBox img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.profileInitial {
+    font-size: 3.5rem;
+    font-weight: 700;
+    color: #e537eb;
+}
+
+.profileName {
+    font-size: 1.15rem;
+    font-weight: 500;
+}
+
+.profileTile:hover,
+.profileTile:focus-visible {
+    color: #ffffff;
+    outline: none;
+}
+
+.profileTile:hover .profileAvatarBox,
+.profileTile:focus-visible .profileAvatarBox {
+    border-color: #ffffff;
+}
+
+.profileTile:active {
+    transform: scale(0.95);
+}
+
+.addTile .profileAvatarBox {
+    background-color: transparent;
+    border: 3px dashed #525252;
+}
+
+.addIcon {
+    font-size: 4rem;
+    font-weight: 300;
+    line-height: 1;
+}
+
+.addTile:hover .profileAvatarBox {
+    background-color: rgba(255, 255, 255, 0.08);
+    border-style: solid;
+    border-color: #ffffff;
+}
+
+.profileAvatarImg {
+    aspect-ratio: 1;
+    object-fit: cover;
+}

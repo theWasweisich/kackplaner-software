@@ -19,9 +19,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
         async function restoreSession() {
             try {
-                const username = await getMe();
-                if (!cancelled && username)
-                    setUser({ username });
+                const user = await getMe();
+                if (!cancelled && user)
+                    setUser(user);
             } finally {
                 if (!cancelled) setLoading(false);
             }

@@ -1,4 +1,6 @@
 import logging
+from typing import Any
+
 import httpx
 from datetime import datetime, timezone
 from dataclasses import dataclass
@@ -111,11 +113,63 @@ class BackendClient:
                 "/users/me",
                 chat_id
             )
-            response = res.json()
+            response: dict[str, Any] = res.json()
             logging.info(response)
-            return MeResponse(**response)
-        except (httpx.HTTPStatusError) as e:
+
+            id = response.get("id", -1)
+            username = response.get("username", None)
+            displayName = response.get("displayName", None)
+
+            if not username:
+                username = ""
+            if not displayName:
+                displayName = ""
+
+            return MeResponse(
+                id=id,
+                username=username,
+                displayName=displayName,
+            )
+        except httpx.HTTPStatusError as e:
+            logging.error(f"Me request failed for chat {chat_id}: {e} ({e.response.text})")
+        except httpx.HTTPError as e:
             logging.error(f"Me request failed for chat {chat_id}: {e}")
 
     async def close(self):
         await self._client.aclose()
+
+    async def set_display_name(self, chat_id: int, display_name: str):
+        try:
+            res = await self._request(
+                "PATCH",
+                "/users/me",
+                chat_id=chat_id,
+                json={"displayName": display_name},
+            )
+            return res.is_success
+        except UnlinkedIdentityError:
+            raise
+        except httpx.HTTPStatusError as e:
+            logging.error(f"Set display name failed for chat {chat_id}: {e} ({e.response.text})")
+            return False
+        except httpx.HTTPError as e:
+            logging.error(f"Set display name failed for chat {chat_id}: {e}")
+            return False
+
+    async def set_profile_picture(self, chat_id: int, image_bytes: bytes) -> bool:
+        try:
+            res = await self._request(
+                "PUT",
+                "/users/me/profile-picture",
+                chat_id=chat_id,
+                content=image_bytes,
+                headers={
+                    "Content-Type": "image/jpeg"
+                },
+            )
+            return res.is_success
+        except UnlinkedIdentityError:
+            raise
+        except httpx.HTTPStatusError as e:
+            logging.error(f"Set profile picture failed for chat {chat_id}: {e} ({e.response.text})")
+            return False

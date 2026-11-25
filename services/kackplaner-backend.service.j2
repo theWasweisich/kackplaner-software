@@ -4,12 +4,12 @@ After=network.target
 
 [Service]
 Type=simple
-User=user
-Group=user
-WorkingDirectory=/opt/kackplaner/backend/
-EnvironmentFile=/opt/kackplaner.env
+User={{ app_user }}
+Group={{ app_user }}
+WorkingDirectory={{ base_dest }}/backend/
+EnvironmentFile={{ master_env }}
 
-ExecStart=/home/user/.nvm/versions/node/v24.22.1/bin/node /opt/kackplaner/backend/src/main.js
+ExecStart={{ nvm_bin_dir }}/node {{ base_dest }}/backend/src/main.js
 Restart=always
 RestartSec=3
 

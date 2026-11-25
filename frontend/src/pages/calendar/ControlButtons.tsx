@@ -1,6 +1,6 @@
 import {useConfirm} from "../../context/MicrolaxConfirmProvider.tsx";
 import {rebootKiosk, setScreenBrightness, shutdownKiosk} from "../../api/api.ts";
-import './ControlButtons.css';
+import styles from './ControlButtons.module.css';
 import {useState} from "react";
 
 interface ControlButtonsProps {
@@ -66,20 +66,20 @@ export default function ControlButtons({ onBeforeShutdown }: ControlButtonsProps
 
     return (
         <>
-            <div className="control-buttons">
+            <div className={styles.controlButtons}>
                 <button className="shutdown-button" onClick={triggerShutdown}>Shutdown</button>
                 <button className="restart-button" onClick={triggerRestart}>Restart</button>
                 <button className="sleep-screen-button" onClick={sleepScreen}>Sleep</button>
                 <button className="reload-button" onClick={reloadPage}>Reload Page</button>
 
-                <button className="brightness-dim-button right" onClick={() => triggerSetBrightness(25)} >Dim</button>
+                <button className={"brightness-dim-button " + styles.right} onClick={() => triggerSetBrightness(25)} >Dim</button>
                 <button className="brightness-bright-button" onClick={() => triggerSetBrightness(255)} >Bright</button>
             </div>
 
             {isAsleep && (
                 <div
                     onClick={wakeScreen}
-                    className="wakeup-shield"
+                    className={styles.wakeupShield}
                     />
             )}
         </>

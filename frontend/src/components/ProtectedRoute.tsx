@@ -1,7 +1,6 @@
 import {useUser} from "@/context/UserContext.tsx";
 import {PulseLoader} from "react-spinners";
 import {Navigate, Outlet} from "react-router-dom";
-import TopNavBar from "@/components/TopNavBar.tsx";
 import {useRef} from "react";
 import * as api from '@/api/api.ts';
 
@@ -9,6 +8,7 @@ type SetBeforeSwitchProfileFun = () => Promise<void>;
 
 export interface ProtectedLayoutContext {
     setBeforeSwitchProfile: (fn: SetBeforeSwitchProfileFun | null) => void;
+    switchProfile: () => Promise<void>;
 }
 
 export function ProtectedRoute() {
@@ -40,8 +40,12 @@ export function ProtectedRoute() {
 
     return (
         <>
-            <TopNavBar onSwitchProfile={handleSwitchProfile}/>
-            <Outlet context={{ setBeforeSwitchProfile } satisfies ProtectedLayoutContext}/>
+            <Outlet
+                context={{
+                    setBeforeSwitchProfile: setBeforeSwitchProfile,
+                    switchProfile: handleSwitchProfile,
+                } satisfies ProtectedLayoutContext}
+            />
         </>
     )
 }

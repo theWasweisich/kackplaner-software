@@ -1,0 +1,6 @@
+.profileAvatarImg {
+    aspect-ratio: 1;
+    max-width: 3.125rem;
+    border-radius: 50%;
+    object-fit: cover;
+}

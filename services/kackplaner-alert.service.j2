@@ -3,7 +3,7 @@ Description=Kackplaner Alert Webhook
 
 [Service]
 Type=oneshot
-User=user
-Group=user
-EnvironmentFile=/opt/kackplaner.env
-ExecStart=/opt/kackplaner/notifier/.venv/bin/python /opt/kackplaner/notifier/notify.py
+User={{ app_user }}
+Group={{ app_user }}
+EnvironmentFile={{ master_env }}
+ExecStart={{ base_dest }}/notifier/.venv/bin/python {{ base_dest }}/notifier/notify.py

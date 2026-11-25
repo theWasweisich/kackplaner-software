@@ -42,6 +42,8 @@ class AutoDismissAsyncTeleBot(AsyncTeleBot):
         if reply_markup is None:
             reply_markup = get_dismiss_keyboard()
 
+        await self.set_chat_menu_button(0, )
+
         return await super().send_message(chat_id, text, parse_mode, entities, disable_web_page_preview, disable_notification, protect_content, reply_to_message_id, allow_sending_without_reply, reply_markup, timeout, message_thread_id, reply_parameters, link_preview_options, business_connection_id, message_effect_id, allow_paid_broadcast, direct_messages_topic_id, suggested_post_parameters, receiver_user_id, callback_query_id, ephemeral_message_parameters)
 
     async def reply_to(self, message: types.Message, text: str, **kwargs) -> types.Message:

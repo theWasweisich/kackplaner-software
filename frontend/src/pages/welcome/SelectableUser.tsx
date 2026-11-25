@@ -1,5 +1,7 @@
 import {useEffect, useState} from "react";
 import type {UserData} from "@/types/types.ts";
+import styles from "./SelectableUser.module.css";
+import {AvatarImage} from "@/components/AvatarImage.tsx";
 
 interface UserSelectionComponentProps {
     users: UserData[];
@@ -19,45 +21,53 @@ function SelectableUser({user, onSelect}: SelectableUserProps) {
         setImageError(false);
     }, [user]);
 
+    const getInitial = (user: UserData)=> {
+        const username = user.username;
+        if (username === null) {
+            return "UNKNOWN";
+        }
+        return username.charAt(0).toUpperCase();
+    }
+
     return (
         <button
-            className="profile-tile"
+            className={styles.profileTile}
             key={user.username}
             onClick={onSelect}
         >
-            <div className="profile-avatar-box">
+            <div className={styles.profileAvatarBox}>
                 {imageError ? (
-                    <span className="profile-initial">
-                    {user.username.charAt(0).toUpperCase()}
-                </span>
+                    <span className={styles.profileInitial}>
+                        {getInitial(user)}
+                    </span>
                 ) : (
                     <img
-                        className="profile-avatar-img"
+                        className={styles.profileAvatarImg}
                         src={`/api/frontend/users/${user.username}/avatar`}
                         alt={user.username}
                         onError={() => setImageError(true)}
                     />
                 )}
             </div>
-            <span className="profile-name">{user.username}</span>
+            <span className={styles.profileName}>{user.username}</span>
         </button>
     )
 }
 
 export function UserSelectionComponent({onLogin, users, onAddProfile}: UserSelectionComponentProps) {
     return (
-        <div className="profile-picker">
+        <div className={styles.profilePicker}>
             <h1>Who's shitting?</h1>
-            <div className="profile-grid">
+            <div className={styles.profileGrid}>
                 {users.map(user => (
-                    <SelectableUser user={user} onSelect={() => onLogin(user.username)}/>
+                    <SelectableUser key={user.username} user={user} onSelect={() => onLogin(user.username)}/>
                 ))}
 
-                <button className="profile-tile add-tile" onClick={onAddProfile}>
-                    <div className="profile-avatar-box">
-                        <span className="add-icon">+</span>
+                <button className={`${styles.profileTile} ${styles.addTile}`} onClick={onAddProfile}>
+                    <div className={styles.profileAvatarImg}>
+                        <span className={styles.addIcon}>+</span>
                     </div>
-                    <span className="profile-name">Add Profile</span>
+                    <span className={styles.profileName}>Add Profile</span>
                 </button>
             </div>
         </div>

@@ -20,6 +20,9 @@ export default defineConfig({
     chunkSizeWarningLimit: 1000,
     sourcemap: true
   },
+  css: {
+    devSourcemap: true,
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

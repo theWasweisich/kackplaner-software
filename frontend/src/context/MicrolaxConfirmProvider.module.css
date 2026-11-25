@@ -1,4 +1,4 @@
-.microlax-dialog {
+.microlaxDialog {
     padding: 1.25rem;
     border: 1px solid #ccc;
     border-radius: 0.5rem;
@@ -16,11 +16,11 @@
             aspect-ratio: 2;
         }
 
-        & .confirm-button {
+        & .confirmButton {
             background-color: #6effbd;
         }
 
-        & .cancel-button {
+        & .cancelButton {
             background-color: #c99999;
         }
     }

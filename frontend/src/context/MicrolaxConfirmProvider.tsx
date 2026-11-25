@@ -1,5 +1,5 @@
 import {createContext, useContext, useState, useCallback, type ReactNode, useRef, useEffect} from 'react';
-import './MicrolaxConfirmProvider.css';
+import styles from './MicrolaxConfirmProvider.module.css';
 import * as React from "react";
 
 interface ConfirmOptions {
@@ -82,7 +82,7 @@ export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
             {children}
 
             <dialog
-                className="microlax-dialog"
+                className={styles.microlaxDialog}
                 ref={dialogRef}
                 onClick={handleBackdropClick}
                 onCancel={(e) => {
@@ -93,10 +93,10 @@ export const ConfirmProvider = ({ children }: { children: ReactNode }) => {
                 <h3 style={{ marginTop: 0 }}>{dialogConfig.title}</h3>
                 <p>{dialogConfig.message}</p>
                 <div>
-                    <button className="cancel-button" onClick={() => handleAction(false)}>
+                    <button className={styles.cancelButton} onClick={() => handleAction(false)}>
                         {dialogConfig.cancelText}
                     </button>
-                    <button className="confirm-button" onClick={() => handleAction(true)}>
+                    <button className={styles.confirmButton} onClick={() => handleAction(true)}>
                         {dialogConfig.confirmText}
                     </button>
                 </div>

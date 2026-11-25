@@ -2,7 +2,7 @@
 from auto_dismiss_async_bot import AutoDismissAsyncTeleBot
 from middlewares.chat_id_middleware import RestrictChatMiddleware
 from backend_client import BackendClient
-from handlers import common, status, events, linking, users
+from handlers import common, status, events, linking, users, catchall
 from dataclasses import dataclass
 import telebot.types
 import logging
@@ -97,16 +97,34 @@ async def remove_linked_commands(chat_id: int):
         scope=telebot.types.BotCommandScopeChat(chat_id=chat_id)
     )
 
+async def test_me() -> bool:
+    me = await bot.get_me()
+    if not me.is_bot:
+        logging.error("Why on earth am I not a bot !?!?!?!?!")
+        return False
+
+    username = me.username
+    first_name = me.first_name
+
+    logging.info(f"Hello. My name is {username}, but you probably know me as {first_name}")
+    return True
+
 events.register(bot, backend)
 status.register(bot)
 linking.register(bot, backend, set_linked_commands, remove_linked_commands)
 common.register(bot)
 users.register(bot, backend)
-
+catchall.register(bot)
 
 async def main():
+    everything_ok = await test_me()
+    if not everything_ok:
+        return
+
     logging.info("Starting polling bot")
     await set_default_commands()
+    for h in bot.callback_query_handlers:
+        logging.info("CB handler: %s | filters=%s", h["function"].__name__, h["filters"])
     try:
         await bot.polling(non_stop=True)
     finally:

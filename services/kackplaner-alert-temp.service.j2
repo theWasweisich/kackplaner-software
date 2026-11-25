@@ -3,7 +3,7 @@ Description=Kackplaner Temperature Alert Webhook
 
 [Service]
 Type=oneshot
-User=user
-Group=user
-EnvironmentFile=/opt/kackplaner.env
-ExecStart=/usr/bin/python3 /opt/kackplaner/notifier/temp.notify.py
+User={{ app_user }}
+Group={{ app_user }}
+EnvironmentFile={{ master_env }}
+ExecStart=/usr/bin/python3 {{ base_dest }}/notifier/temp.notify.py

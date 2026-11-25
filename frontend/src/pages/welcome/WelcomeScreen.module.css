@@ -1,0 +1,75 @@
+:root {
+    --form-background-color: #DBDBDB;
+    --form-error-color: #cf1e1e;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --form-background-color: #BDBDBD;
+        --form-error-color: #ae0d0d;
+    }
+}
+
+.welcome-root {
+    padding: 2em;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: sans-serif;
+}
+
+.welcome-screen {
+    max-width: 90%;
+    margin-inline: auto;
+
+    h1 {
+        font-size: xxx-large;
+        text-align: center;
+    }
+}
+
+.add-profile-button {
+    margin-bottom: 1rem;
+}
+
+
+@media (max-height: 550px) {
+    .userForm {
+        padding: .9rem 1.25rem;
+
+        h2 {
+            margin: 0 0 .5rem;
+            font-size: 1.25rem;
+        }
+
+        hr {
+            display: none;
+        }
+
+        .inputGroup {
+            & > label {
+                font-size: .85rem;
+            }
+
+            & > input {
+                padding: .45rem .6rem;
+                margin-block: .15rem .55rem;
+            }
+        }
+
+        .submitButton {
+            padding: .55rem;
+            margin-top: .25rem;
+        }
+
+        .modeSwitch {
+            margin-top: .6rem;
+            font-size: .85rem;
+        }
+
+        .formError {
+            margin: 0 0 .5rem;
+            padding: .35rem .6rem;
+        }
+    }
+}
