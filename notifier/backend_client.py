@@ -61,8 +61,10 @@ class BackendClient:
                 return None
 
             last_dt = datetime.fromisoformat(latest_date)
-            today = datetime.now(timezone.utc).date()
-            days_since_event = (today - last_dt.date()).days
+            today = datetime.now(timezone.utc)
+            days_since_event = (today - last_dt).days
+
+            logging.info(f"Calculating days since last event! {repr(last_dt)=} {repr(today)=} {days_since_event=}")
 
             return max(0, days_since_event)
         except UnlinkedIdentityError:
@@ -116,7 +118,7 @@ class BackendClient:
             response: dict[str, Any] = res.json()
             logging.info(response)
 
-            id = response.get("id", -1)
+            _id = response.get("id", -1)
             username = response.get("username", None)
             displayName = response.get("displayName", None)
 
@@ -126,7 +128,7 @@ class BackendClient:
                 displayName = ""
 
             return MeResponse(
-                id=id,
+                id=_id,
                 username=username,
                 displayName=displayName,
             )

@@ -3,7 +3,7 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import {createProxyMiddleware, responseInterceptor} from "http-proxy-middleware";
 import winston from 'winston';
-import {EncryptedJsonStore} from "./profilesStorage";
+import {EncryptedJsonStore} from "./profilesStorage.js";
 import {Server} from "node:http";
 
 type Username = string;

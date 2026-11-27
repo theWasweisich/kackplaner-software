@@ -52,6 +52,11 @@ function Kackkalender() {
     const createTimeout = useRef<number | null>(null)
 
     useEffect(() => {
+        (window as unknown as { calendar: typeof controller }).calendar = controller;
+        console.log("Calendar exposed");
+    }, [controller]);
+
+    useEffect(() => {
         setBeforeSwitchProfile(flushPendingEvents);
 
         return () => {
@@ -158,7 +163,7 @@ function Kackkalender() {
         await createPendingEvents();
     }
     return (
-        <div>
+        <div className={`${styles.rootGrid}`}>
             <CustomToolbar controller={controller} toolbarItem={ <ProfileMenu /> } />
             <FullCalendar
                 plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin, formaThemePlugin]}
@@ -167,9 +172,15 @@ function Kackkalender() {
                 events={events}
                 dateClick={handleDateClick}
                 datesSet={handleDatesSet}
-                height="80vh"
+                height="100%"
                 backgroundEventColor={EVENT_COLOR}
                 firstDay={1}
+                views={{
+                    timeGridSingleDay: {
+                        type: 'timeGrid',
+                        dayCount: 1,
+                    }
+                }}
                 controller={controller}
             />
             <ControlButtons onBeforeShutdown={flushPendingEvents} />

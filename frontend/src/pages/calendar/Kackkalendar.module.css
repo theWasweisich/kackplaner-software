@@ -1,0 +1,7 @@
+.rootGrid {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+}

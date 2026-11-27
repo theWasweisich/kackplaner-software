@@ -32,7 +32,7 @@ const redisClient = createClient();
 redisClient.connect().catch(logger.error);
 const redisStore = new RedisStore({
     client: redisClient,
-    prefix: "kackplaner:"
+    prefix: "kackplaner:backend:session_store:"
 });
 const app = express();
 app.use(session({

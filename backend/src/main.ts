@@ -7,7 +7,6 @@ import cors from 'cors';
 import { logger } from "./logging.ts";
 import client from 'prom-client';
 import 'dotenv/config';
-import type {Logger} from "winston";
 import {globalRouter} from "./routers/globalRouter.ts";
 import {requireSession} from "./middlewares/session-cookie.ts";
 import {requireApiClient, resolveTargetUser} from "./middlewares/auth-token.ts";
@@ -34,20 +33,27 @@ function startMonitoring(req: Request, res: Response, next: NextFunction) {
 const BACKEND_PORT = process.env.BACKEND_PORT || "8090";
 const FRONTEND_PORT = process.env.FRONTEND_PORT || "2222";
 
-const redisClient = createClient();
-redisClient.connect().catch(logger.error);
+const isProd = process.env.NODE_ENV === "production";
 
-const redisStore = new RedisStore({
-    client: redisClient,
-    prefix: "kackplaner:backend:session_store:"
-})
+let store: session.Store | undefined;
+
+if (isProd) {
+    const redisClient = createClient({
+        url: process.env.REDIS_URL || "redis://127.0.0.1:6379",
+    });
+
+    redisClient.on("error", (err) => logger.error(`Redis Client Error: ${err}`))
+    await redisClient.connect();
+
+    store = new RedisStore({ client: redisClient });
+}
 
 const app = express();
 app.use(session({
     secret: "keyboard cat",
     resave: false,
     saveUninitialized: false,
-    store: redisStore,
+    store: store,
     cookie: {
         maxAge: 1000 * 60 * 60 * 24, // 1 day,
         httpOnly: true,

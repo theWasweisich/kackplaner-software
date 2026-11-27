@@ -2,7 +2,7 @@
 from auto_dismiss_async_bot import AutoDismissAsyncTeleBot
 from middlewares.chat_id_middleware import RestrictChatMiddleware
 from backend_client import BackendClient
-from handlers import common, status, events, linking, users, catchall
+from handlers import common, status, events, linking, users, catchall, start
 from dataclasses import dataclass
 import telebot.types
 import logging
@@ -115,6 +115,7 @@ linking.register(bot, backend, set_linked_commands, remove_linked_commands)
 common.register(bot)
 users.register(bot, backend)
 catchall.register(bot)
+start.register(bot, backend)
 
 async def main():
     everything_ok = await test_me()

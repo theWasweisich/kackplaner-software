@@ -124,6 +124,17 @@
 
 .commandCode {
     color: #0f172a;
+
+    & span[data-digit="0"] { color: #1d4ed8; }
+    & span[data-digit="1"] { color: #047857; }
+    & span[data-digit="2"] { color: #7e22ce; }
+    & span[data-digit="3"] { color: #0f766e; }
+    & span[data-digit="4"] { color: #a16207; }
+    & span[data-digit="5"] { color: #b91c1c; }
+    & span[data-digit="6"] { color: #4338ca; }
+    & span[data-digit="7"] { color: #c2410c; }
+    & span[data-digit="8"] { color: #be185d; }
+    & span[data-digit="9"] { color: #0369a1; }
 }
 
 .timerRow {

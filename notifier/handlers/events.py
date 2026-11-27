@@ -9,6 +9,7 @@ COMMANDS = [CMD_LAST_EVENT]
 def register(bot: AutoDismissAsyncTeleBot, backend: BackendClient) -> None:
     @bot.message_handler(commands=[CMD_LAST_EVENT.command])
     async def send_last_schiss(message: Message):
+        thread_id = message.message_thread_id
         await bot.send_chat_action(message.chat.id, "typing")
 
         try:
@@ -24,6 +25,6 @@ def register(bot: AutoDismissAsyncTeleBot, backend: BackendClient) -> None:
         if days is None:
             text = "_Failed to get last date_"
         else:
-            text = f"Last event was *{days}* days ago"
+            text = f"Last event was *{days}* day{"" if days == 1 else "s"} ago"
 
-        await bot.send_message(message.chat.id, text, parse_mode="MarkdownV2")
+        await bot.send_message(message.chat.id, text, parse_mode="MarkdownV2", message_thread_id=thread_id)

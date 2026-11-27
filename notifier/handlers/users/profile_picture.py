@@ -43,6 +43,8 @@ def register(
 
         file_info = await bot.get_file(message.photo[-1].file_id)
         image_bytes = await bot.download_file(file_info.file_path)
+        await bot.send_message_draft(chat_id=chat_id, draft_id=5, text="", parse_mode="MarkdownV2")
+
         ok = await backend.set_profile_picture(chat_id, image_bytes)
 
         if not ok:

@@ -21,7 +21,7 @@
     border: none;
     padding: 0;
     cursor: pointer;
-    color: #9ca3af;
+    color: var(--text-muted);
     transition: transform 0.15s ease, color 0.15s ease;
 }
 
@@ -30,7 +30,7 @@
     height: 140px;
     border-radius: 8px;
     overflow: hidden;
-    background-color: #262626;
+    background-color: var(--bg-app);
     border: 3px solid transparent;
     display: flex;
     align-items: center;
@@ -48,7 +48,7 @@
 .profileInitial {
     font-size: 3.5rem;
     font-weight: 700;
-    color: #e537eb;
+    color: var(--brand-primary);
 }
 
 .profileName {
@@ -58,13 +58,13 @@
 
 .profileTile:hover,
 .profileTile:focus-visible {
-    color: #ffffff;
+    color: var(--text-primary);
     outline: none;
 }
 
 .profileTile:hover .profileAvatarBox,
 .profileTile:focus-visible .profileAvatarBox {
-    border-color: #ffffff;
+    border-color: var(--bg-surface);
 }
 
 .profileTile:active {
@@ -73,7 +73,7 @@
 
 .addTile .profileAvatarBox {
     background-color: transparent;
-    border: 3px dashed #525252;
+    border: 3px dashed var(--brand-soft-border);
 }
 
 .addIcon {
